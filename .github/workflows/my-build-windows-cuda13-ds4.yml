@@ -11,6 +11,7 @@ on:
 jobs:
   build-windows-ds4:
     runs-on: windows-2022
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,17 +34,26 @@ jobs:
 
       - name: Configure and Build maya-ds4
         run: |
+          $ErrorActionPreference = 'Stop'
+          $nvcc = (Join-Path $env:CUDA_PATH 'bin\nvcc.exe') -replace '\\', '/'
+          Write-Host "Using nvcc: $nvcc"
           cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
-            -DGGML_CUDA=ON `
-            -DMAYA_PORTABLE=ON `
-            -DGGML_NATIVE=OFF `
-            -DCMAKE_CUDA_ARCHITECTURES="${{ inputs.cuda_arch }}" `
             -DCMAKE_C_COMPILER=cl `
             -DCMAKE_CXX_COMPILER=cl `
+            -DMAYA_PORTABLE=ON `
+            -DGGML_NATIVE=OFF `
+            -DMAYA_BUILD_DS4=ON `
+            -DSTRATA_BUILD_TESTS=OFF `
+            -DMAYA_ENABLE_CUDA=ON `
+            -DGGML_CUDA=ON `
+            -DCMAKE_CUDA_ARCHITECTURES="${{ inputs.cuda_arch }}" `
+            -DCMAKE_CUDA_COMPILER="$nvcc" `
             -DCMAKE_CUDA_HOST_COMPILER=cl `
             -DCMAKE_CUDA_FLAGS="-allow-unsupported-compiler"
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
           cmake --build build -j --target maya-ds4
+          if ($LASTEXITCODE -ne 0) { throw "CMake build failed" }
 
       - name: Upload maya-ds4.exe artifact
         uses: actions/upload-artifact@v4
@@ -52,3 +62,4 @@ jobs:
           path: |
             build/maya-ds4.exe
             build/*.dll
+          if-no-files-found: error
