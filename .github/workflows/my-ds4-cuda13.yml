@@ -1,0 +1,48 @@
+name: Build DeepSeek (Windows CUDA 13)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cuda_arch:
+        description: '显卡架构代号 (30系=86, 40系=89, 50系=120, 20系=75, 多卡用分号如 86;89)'
+        required: true
+        default: '89'
+
+jobs:
+  build-windows-ds4:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Ninja
+        run: pip install ninja
+
+      - name: Install CUDA 13.0 Toolkit
+        uses: Jimver/cuda-toolkit@v0.2.36
+        with:
+          cuda: '13.0.2'
+
+      - name: Setup MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure and Build maya-ds4
+        run: |
+          cmake -S . -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DMAYA_PORTABLE=ON `
+            -DCMAKE_CUDA_ARCHITECTURES="${{ inputs.cuda_arch }}"
+          cmake --build build -j --target maya-ds4
+
+      - name: Upload maya-ds4.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: maya-ds4-windows-cuda13-sm${{ inputs.cuda_arch }}
+          path: |
+            build/maya-ds4.exe
+            build/*.dll
