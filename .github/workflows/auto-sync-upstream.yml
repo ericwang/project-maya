@@ -1,8 +1,8 @@
-name: Sync Upstream
+name: Auto Sync Upstream
 
 on:
   schedule:
-    - cron: '0 2 * * *' # 每天 UTC 02:00（北京时间 10:00 / 东京时间 11:00）自动检查并同步
+    - cron: '0 2 * * 1' # 每天 UTC 02:00（北京时间 10:00 / 东京时间 11:00）自动检查并同步
   workflow_dispatch:    # 也支持随时在 Actions 页面手动点一次立即同步
 
 jobs:
