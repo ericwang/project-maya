@@ -1,0 +1,21 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 每天 UTC 02:00（北京时间 10:00 / 东京时间 11:00）自动检查并同步
+  workflow_dispatch:    # 也支持随时在 Actions 页面手动点一次立即同步
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Sync fork with upstream via GitHub API
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_PAT || github.token }}
+        run: |
+          gh api \
+            --method POST \
+            repos/${{ github.repository }}/merge-upstream \
+            -f branch=main
