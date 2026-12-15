@@ -1,0 +1,49 @@
+name: Build DeepSeek (Linux CUDA 13)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cuda_arch:
+        description: '显卡架构代号 (30系=86, 40系=89, 50系=120, 20系=75, 多卡用分号如 86;89)'
+        required: true
+        default: '89'
+
+jobs:
+  build-linux-ds4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free Disk Space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build CUDA 13 image with official script
+        run: |
+          chmod +x docker/build.sh
+          ./docker/build.sh --cuda 13 --archs "${{ inputs.cuda_arch }}"
+
+      - name: Extract maya-ds4 binary
+        run: |
+          IMAGE_NAME=$(docker images --format "{{.Repository}}:{{.Tag}}" | grep "project-maya" | head -n 1)
+          echo "Built image: $IMAGE_NAME"
+          mkdir -p dist
+          docker create --name maya-tmp "$IMAGE_NAME"
+          docker cp maya-tmp:/opt/maya/build/maya-ds4 ./dist/maya-ds4
+          docker rm maya-tmp
+          ls -lh ./dist/
+
+      - name: Upload maya-ds4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: maya-ds4-linux-cuda13-sm${{ inputs.cuda_arch }}
+          path: dist/maya-ds4
