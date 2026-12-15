@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       cuda_arch:
-        description: '显卡架构代号 (30系=86, 40系=89, 50系=120, 20系=75, 多卡用分号如 86;89)'
+        description: '显卡架构代号 (30系=86, 40系=89, 50系=120, 20系=75)'
         required: true
         default: '89'
 
 jobs:
   build-windows-ds4:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,8 +35,14 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja `
             -DCMAKE_BUILD_TYPE=Release `
+            -DGGML_CUDA=ON `
             -DMAYA_PORTABLE=ON `
-            -DCMAKE_CUDA_ARCHITECTURES="${{ inputs.cuda_arch }}"
+            -DGGML_NATIVE=OFF `
+            -DCMAKE_CUDA_ARCHITECTURES="${{ inputs.cuda_arch }}" `
+            -DCMAKE_C_COMPILER=cl `
+            -DCMAKE_CXX_COMPILER=cl `
+            -DCMAKE_CUDA_HOST_COMPILER=cl `
+            -DCMAKE_CUDA_FLAGS="-allow-unsupported-compiler"
           cmake --build build -j --target maya-ds4
 
       - name: Upload maya-ds4.exe artifact
